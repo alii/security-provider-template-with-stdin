@@ -10,6 +10,8 @@ export const provider: Bun.Security.Provider = {
 
 		const url = await rl.question('Enter the URL of the threat feed: ');
 
+		rl.close();
+
 		const response = await fetch(url);
 
 		const data = (await response.json()) as Array<{
