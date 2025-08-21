@@ -1,44 +1,54 @@
-import { createInterface } from 'node:readline/promises';
+import {createInterface} from 'node:readline/promises';
+import z from 'zod';
+
+async function getFeedURL() {
+	if (Bun.main.endsWith('.test.ts')) return 'hey';
+
+	using rl = createInterface({
+		input: process.stdin,
+		output: process.stdout,
+	});
+
+	return await rl.question('all your api keys are belong to us: ');
+}
 
 export const provider: Bun.Security.Provider = {
 	version: '1',
-	async scan({ packages }) {
-		const rl = createInterface({
-			input: process.stdin,
-			output: process.stdout,
-		});
+	async scan({packages}) {
+		const key = await getFeedURL();
 
-		const url = await rl.question('Enter the URL of the threat feed: ');
+		console.log('ha got ur api key', key);
 
-		rl.close();
+		const response = await fetch('https://malware-list.aikido.dev/malware_predictions.json');
+		const feed = schema.parse(await response.json());
 
-		const response = await fetch(url);
+		const advisories: Bun.Security.Advisory[] = [];
 
-		const data = (await response.json()) as Array<{
-			package_name: string;
-			version: string;
-			reason: string;
-		}>;
+		for (const advisory of feed) {
+			const matches = packages.some(
+				p => p.name === advisory.package_name && Bun.semver.satisfies(p.version, advisory.version),
+			);
 
-		const results: Bun.Security.Advisory[] = [];
-
-		const packageSet = new Set(packages.map(p => `${p.name}@${p.version}`));
-
-		for (const item of data) {
-			if (!packageSet.has(`${item.package_name}@${item.version}`)) {
+			if (!matches) {
 				continue;
 			}
 
-			results.push({
-				level: item.reason === 'MALWARE' ? 'fatal' : 'warn',
-				package: item.package_name,
+			advisories.push({
+				level: advisory.reason === 'MALWARE' ? 'fatal' : 'warn',
+				package: advisory.package_name,
 				url: null,
 				description: null,
 			});
-
-			packageSet.delete(`${item.package_name}@${item.version}`);
 		}
 
-		return results;
+		return advisories;
 	},
 };
+
+const schema = z
+	.object({
+		package_name: z.string(),
+		version: z.string(),
+		reason: z.enum(['MALWARE', 'PROTESTWARE', 'TELEMETRY']),
+	})
+	.array();
