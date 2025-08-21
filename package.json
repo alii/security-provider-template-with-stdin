@@ -1,20 +1,20 @@
 {
-	"name": "@acme/bun",
-	"description": "Bun security provider for Acme",
+	"name": "@acme/bun-security",
 	"version": "1.0.0",
-	"author": "Acme",
-	"license": "MIT",
+	"author": "Aikido",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/acme/bun"
+		"url": "https://github.com/acme/bun-security"
 	},
+	"devDependencies": {
+		"@types/bun": "latest",
+		"typescript": "^5.9.2"
+	},
+	"description": "Bun security provider for acme corp",
 	"keywords": [
 		"bun",
 		"security",
 		"provider"
 	],
-	"devDependencies": {
-		"@types/bun": "latest",
-		"typescript": "^5.9.2"
-	}
+	"license": "MIT"
 }
